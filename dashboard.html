@@ -1,0 +1,887 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>인구 현황 대시보드</title>
+  <style>
+    :root {
+      --page: #e7e8ed;
+      --section: #f1f1f4;
+      --card: #ffffff;
+      --purple: #3e3bac;
+      --blue: #42a5f5;
+      --cyan: #37b8c9;
+      --ink: #33343a;
+      --muted: #777982;
+      --line: #dedfe4;
+      --male: #65b8e4;
+      --female: #f47c92;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+      background: var(--page);
+    }
+
+    .dashboard {
+      display: grid;
+      grid-template-columns: 38% 62%;
+      gap: 14px;
+      width: min(1500px, calc(100% - 12px));
+      min-height: calc(100vh - 12px);
+      margin: 6px auto;
+    }
+
+    .age-filter {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      padding: 10px 16px;
+      background: var(--card);
+      border-radius: 16px;
+    }
+
+    .filter-title {
+      min-width: 150px;
+      margin-right: auto;
+    }
+
+    .filter-title strong,
+    .filter-title span {
+      display: block;
+    }
+
+    .filter-title strong {
+      margin-bottom: 3px;
+      font-size: 15px;
+    }
+
+    .filter-title span {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .field {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    select,
+    button {
+      height: 36px;
+      border: 1px solid #d6d7de;
+      font: inherit;
+      border-radius: 8px;
+    }
+
+    select {
+      min-width: 92px;
+      padding: 0 30px 0 10px;
+      color: var(--ink);
+      background: #f8f8fa;
+    }
+
+    #agePreset {
+      min-width: 126px;
+    }
+
+    button {
+      padding: 0 18px;
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--purple);
+      border-color: var(--purple);
+    }
+
+    button:hover {
+      background: #302d96;
+    }
+
+    .section {
+      min-width: 0;
+      padding: 10px 16px 18px;
+      overflow: hidden;
+      background: var(--section);
+      border-radius: 18px;
+    }
+
+    .summary-grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    .left-summary {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .right-summary {
+      grid-template-columns: 1fr 1fr .9fr;
+    }
+
+    .summary-card {
+      display: flex;
+      min-width: 0;
+      min-height: 74px;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      padding: 5px 10px;
+      text-align: center;
+      background: var(--card);
+      border-radius: 18px;
+    }
+
+    .summary-card h2 {
+      margin: 0 0 4px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .summary-card strong {
+      color: #4a5edb;
+      font-size: clamp(24px, 2.4vw, 36px);
+      line-height: 1;
+      letter-spacing: -.03em;
+    }
+
+    .donut-card {
+      flex-direction: row;
+      gap: 10px;
+    }
+
+    .donut-wrap {
+      position: relative;
+      width: 64px;
+      height: 64px;
+      flex: 0 0 auto;
+    }
+
+    .donut {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: conic-gradient(var(--cyan) 0 50.21%, var(--blue) 50.21% 100%);
+    }
+
+    .donut::after {
+      position: absolute;
+      inset: 8px;
+      content: "";
+      background: white;
+      border-radius: 50%;
+    }
+
+    .child-donut .donut {
+      background: conic-gradient(var(--cyan) 0 49.2%, var(--blue) 49.2% 100%);
+    }
+
+    .donut-label {
+      position: absolute;
+      z-index: 1;
+      font-size: 9px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .donut-label.male {
+      top: 17px;
+      left: -27px;
+    }
+
+    .donut-label.female {
+      right: -34px;
+      bottom: 15px;
+    }
+
+    .tabs {
+      display: grid;
+      align-items: center;
+      min-height: 27px;
+      margin-top: 8px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .left-tabs {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .right-tabs {
+      grid-template-columns: 2fr 1fr;
+    }
+
+    .tab {
+      display: grid;
+      height: 100%;
+      place-items: center;
+    }
+
+    .tab.active {
+      color: #fff;
+      background: var(--purple);
+    }
+
+    .chart-title {
+      margin: 14px 0 8px;
+      text-align: center;
+      font-size: 17px;
+    }
+
+    .range-label {
+      color: var(--purple);
+    }
+
+    .chart-frame {
+      position: relative;
+      width: 100%;
+    }
+
+    #ageChart {
+      height: min(360px, calc(100vh - 184px));
+    }
+
+    .right-content {
+      display: grid;
+      grid-template-columns: 150px minmax(360px, 1fr) 150px;
+      gap: 8px;
+      align-items: start;
+    }
+
+    .gender-total {
+      position: relative;
+      padding-top: 0;
+      text-align: center;
+    }
+
+    .person {
+      position: relative;
+      width: 40px;
+      height: 42px;
+      margin: 0 auto 6px;
+    }
+
+    .person::before {
+      position: absolute;
+      top: 0;
+      left: 10px;
+      width: 20px;
+      height: 22px;
+      content: "";
+      background: #f0c9a7;
+      border: 2px solid #353238;
+      border-radius: 48% 48% 45% 45%;
+    }
+
+    .person::after {
+      position: absolute;
+      bottom: 0;
+      left: 8px;
+      width: 24px;
+      height: 22px;
+      content: "";
+      background: #f8f8f8;
+      border: 2px solid #777982;
+      border-radius: 10px 10px 3px 3px;
+    }
+
+    .person .hair {
+      position: absolute;
+      z-index: 2;
+      top: -1px;
+      left: 8px;
+      width: 24px;
+      height: 13px;
+      background: #30271f;
+      border-radius: 50% 55% 35% 20%;
+    }
+
+    .person.female .hair {
+      width: 27px;
+      height: 24px;
+      left: 6px;
+      border-radius: 50% 50% 40% 40%;
+    }
+
+    .gender-name {
+      position: absolute;
+      top: 5px;
+      right: -2px;
+      margin: 0;
+      color: var(--male);
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .gender-total.female .gender-name {
+      right: auto;
+      left: -2px;
+      color: var(--female);
+    }
+
+    .gender-number {
+      display: block;
+      margin-top: 4px;
+      font-size: clamp(25px, 2.7vw, 36px);
+      line-height: 1;
+      letter-spacing: -.04em;
+    }
+
+    #regionalChart {
+      height: min(360px, calc(100vh - 184px));
+    }
+
+    svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .grid-line {
+      stroke: var(--line);
+      stroke-width: 1;
+    }
+
+    .axis-text {
+      fill: #64666e;
+      font-size: 9px;
+    }
+
+    .value-text {
+      fill: #555760;
+      font-size: 8px;
+    }
+
+    .region-text {
+      fill: #777982;
+      font-size: 9px;
+      font-weight: 700;
+    }
+
+    .chart-mark {
+      transition: opacity 150ms ease;
+    }
+
+    .chart-mark:hover {
+      opacity: .72;
+    }
+
+    .tooltip {
+      position: fixed;
+      z-index: 10;
+      pointer-events: none;
+      transform: translate(-50%, calc(-100% - 10px));
+      padding: 8px 11px;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      background: rgba(45, 46, 53, .94);
+      border-radius: 7px;
+      opacity: 0;
+    }
+
+    .tooltip.visible {
+      opacity: 1;
+    }
+
+    @media (max-width: 1080px) {
+      .dashboard {
+        grid-template-columns: 1fr;
+        width: min(900px, calc(100% - 20px));
+      }
+
+      .right-content {
+        grid-template-columns: 120px minmax(330px, 1fr) 120px;
+      }
+
+      .age-filter {
+        flex-wrap: wrap;
+      }
+
+      .filter-title {
+        flex: 1 0 100%;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .section {
+        padding-inline: 10px;
+      }
+
+      .right-summary {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .right-summary .donut-card {
+        grid-column: 1 / -1;
+      }
+
+      .right-content {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .regional-wrap {
+        grid-column: 1 / -1;
+        grid-row: 2;
+      }
+
+      .gender-total {
+        padding-top: 8px;
+      }
+
+      .gender-total.female {
+        grid-column: 2;
+      }
+
+      #regionalChart {
+        height: 360px;
+      }
+
+      .age-filter {
+        gap: 8px;
+      }
+
+      .field {
+        flex: 1 1 140px;
+      }
+
+      .field select {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .age-filter button {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="dashboard">
+    <form class="age-filter" id="ageFilter">
+      <div class="filter-title">
+        <strong>연령대 조회</strong>
+        <span>조회할 시작 나이와 종료 나이를 설정하세요.</span>
+      </div>
+      <label class="field">
+        빠른 선택
+        <select id="agePreset" aria-label="연령대 빠른 선택">
+          <option value="0-9">0~9세</option>
+          <option value="10-19">10~19세</option>
+          <option value="20-29">20~29세</option>
+          <option value="30-39">30~39세</option>
+          <option value="40-49">40~49세</option>
+          <option value="50-59">50~59세</option>
+          <option value="60-69">60~69세</option>
+          <option value="70-79">70~79세</option>
+          <option value="80-89">80~89세</option>
+          <option value="90-100">90세 이상</option>
+          <option value="0-100">전체 연령</option>
+          <option value="custom">직접 설정</option>
+        </select>
+      </label>
+      <label class="field">
+        시작 나이
+        <select id="startAge" aria-label="시작 나이"></select>
+      </label>
+      <label class="field">
+        종료 나이
+        <select id="endAge" aria-label="종료 나이"></select>
+      </label>
+      <button type="submit">조회</button>
+    </form>
+
+    <section class="section left-section" aria-labelledby="totalHeading">
+      <div class="summary-grid left-summary">
+        <article class="summary-card">
+          <h2 id="totalHeading">선택 연령 인구수</h2>
+          <strong id="totalPopulation">52,252,780</strong>
+        </article>
+        <article class="summary-card donut-card" aria-label="전체 인구 성비">
+          <div class="donut-wrap">
+            <div class="donut" id="totalDonut"></div>
+            <span class="donut-label male" id="totalMaleRatio">남자 (49.79%)</span>
+            <span class="donut-label female" id="totalFemaleRatio">여자 (50.21%)</span>
+          </div>
+        </article>
+      </div>
+
+      <nav class="tabs left-tabs" aria-label="전체 인구 보기 방식">
+        <span class="tab active">그래프</span>
+        <span class="tab">상세</span>
+      </nav>
+
+      <h3 class="chart-title">연령대별 전체 인구 현황 · <span class="range-label" id="leftRangeLabel">0~9세</span></h3>
+      <div class="chart-frame">
+        <svg id="ageChart" role="img" aria-label="연령대별 전체 인구 면적 그래프"></svg>
+      </div>
+    </section>
+
+    <section class="section right-section" aria-labelledby="maleHeading">
+      <div class="summary-grid right-summary">
+        <article class="summary-card">
+          <h2 id="maleHeading">0~9세 남자</h2>
+          <strong id="youngMale">592,971</strong>
+        </article>
+        <article class="summary-card">
+          <h2 id="femaleHeading">0~9세 여자</h2>
+          <strong id="youngFemale">564,479</strong>
+        </article>
+        <article class="summary-card donut-card child-donut" aria-label="만 0세부터 9세까지 인구 성비">
+          <div class="donut-wrap">
+            <div class="donut" id="rangeDonut"></div>
+            <span class="donut-label male" id="rangeMaleRatio">남자 (51.2%)</span>
+            <span class="donut-label female" id="rangeFemaleRatio">여자 (48.8%)</span>
+          </div>
+        </article>
+      </div>
+
+      <nav class="tabs right-tabs" aria-label="만 0세부터 9세까지 인구 보기 방식">
+        <span class="tab active">성별 현황</span>
+        <span class="tab">지역별 현황</span>
+      </nav>
+
+      <h3 class="chart-title">지역별 <span class="range-label" id="rightRangeLabel">0~9세</span> 인구 현황</h3>
+      <div class="right-content">
+        <aside class="gender-total">
+          <div class="person male" aria-hidden="true"><span class="hair"></span></div>
+          <p class="gender-name">남자</p>
+          <strong class="gender-number" id="maleTotalSide">592,971</strong>
+        </aside>
+
+        <div class="chart-frame regional-wrap">
+          <svg id="regionalChart" role="img" aria-label="지역별 만 0세부터 9세까지 남녀 인구 비교 그래프"></svg>
+        </div>
+
+        <aside class="gender-total female">
+          <div class="person female" aria-hidden="true"><span class="hair"></span></div>
+          <p class="gender-name">여자</p>
+          <strong class="gender-number" id="femaleTotalSide">564,479</strong>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <div class="tooltip" id="tooltip" aria-hidden="true"></div>
+
+  <script>
+    const ageData = [
+      { label: "10대미만", min: 0, max: 9, value: 4056029, maleShare: .512 },
+      { label: "10대", min: 10, max: 19, value: 4619666, maleShare: .515 },
+      { label: "20대", min: 20, max: 29, value: 5574553, maleShare: .520 },
+      { label: "30대", min: 30, max: 39, value: 6693766, maleShare: .510 },
+      { label: "40대", min: 40, max: 49, value: 7511585, maleShare: .505 },
+      { label: "50대", min: 50, max: 59, value: 8609372, maleShare: .500 },
+      { label: "60대", min: 60, max: 69, value: 7980898, maleShare: .490 },
+      { label: "70대", min: 70, max: 79, value: 4667507, maleShare: .450 },
+      { label: "80대", min: 80, max: 89, value: 2144951, maleShare: .370 },
+      { label: "90대\n이상", min: 90, max: 100, value: 394453, maleShare: .300 }
+    ];
+
+    const regionalData = [
+      { region: "서울특별시", male: 92198, female: 86332 },
+      { region: "부산광역시", male: 33776, female: 32459 },
+      { region: "대구광역시", male: 27291, female: 25519 },
+      { region: "인천광역시", male: 38206, female: 36375 },
+      { region: "광주광역시", male: 17500, female: 16997 },
+      { region: "대전광역시", male: 17059, female: 16277 },
+      { region: "울산광역시", male: 13349, female: 12876 },
+      { region: "세종특별자치시", male: 7967, female: 7630 },
+      { region: "경기도", male: 178387, female: 170642 },
+      { region: "강원특별자치도", male: 16250, female: 15625 },
+      { region: "충청북도", male: 18628, female: 17532 },
+      { region: "충청남도", male: 25657, female: 24414 },
+      { region: "전북특별자치도", male: 17490, female: 16817 },
+      { region: "전라남도", male: 18795, female: 18157 },
+      { region: "경상북도", male: 25639, female: 24347 },
+      { region: "경상남도", male: 35605, female: 33749 },
+      { region: "제주특별자치도", male: 9174, female: 8731 }
+    ];
+
+    const numberFormat = new Intl.NumberFormat("ko-KR");
+    const tooltip = document.querySelector("#tooltip");
+    const ns = "http://www.w3.org/2000/svg";
+    let selectedRange = { start: 0, end: 9 };
+
+    function svgNode(parent, name, attrs = {}, text) {
+      const node = document.createElementNS(ns, name);
+      Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, value));
+      if (text !== undefined) node.textContent = text;
+      parent.appendChild(node);
+      return node;
+    }
+
+    function showTooltip(event, title, value) {
+      tooltip.textContent = `${title} · ${numberFormat.format(value)}명`;
+      tooltip.classList.add("visible");
+      moveTooltip(event);
+    }
+
+    function moveTooltip(event) {
+      tooltip.style.left = `${event.clientX}px`;
+      tooltip.style.top = `${event.clientY}px`;
+    }
+
+    function hideTooltip() {
+      tooltip.classList.remove("visible");
+    }
+
+    function bindTooltip(node, title, value) {
+      node.addEventListener("mouseenter", (event) => showTooltip(event, title, value));
+      node.addEventListener("mousemove", moveTooltip);
+      node.addEventListener("mouseleave", hideTooltip);
+    }
+
+    function getRangeLabel(start, end) {
+      if (start === 0 && end === 100) return "전체 연령";
+      if (end === 100) return `${start}세 이상`;
+      if (start === end) return `${start}세`;
+      return `${start}~${end}세`;
+    }
+
+    function calculateRangeStats(start, end) {
+      let total = 0;
+      let male = 0;
+
+      ageData.forEach((group) => {
+        const overlapStart = Math.max(start, group.min);
+        const overlapEnd = Math.min(end, group.max);
+        const overlap = Math.max(0, overlapEnd - overlapStart + 1);
+        const groupSize = group.max - group.min + 1;
+        const selectedPopulation = group.value * overlap / groupSize;
+        total += selectedPopulation;
+        male += selectedPopulation * group.maleShare;
+      });
+
+      const roundedTotal = Math.round(total);
+      const roundedMale = Math.round(male);
+      return {
+        total: roundedTotal,
+        male: roundedMale,
+        female: roundedTotal - roundedMale
+      };
+    }
+
+    function distributeRegionalPopulation(maleTotal, femaleTotal) {
+      const baseMale = regionalData.reduce((sum, item) => sum + item.male, 0);
+      const baseFemale = regionalData.reduce((sum, item) => sum + item.female, 0);
+      const rows = regionalData.map((item) => ({
+        region: item.region,
+        male: Math.round(maleTotal * item.male / baseMale),
+        female: Math.round(femaleTotal * item.female / baseFemale)
+      }));
+
+      const allocatedMale = rows.reduce((sum, item) => sum + item.male, 0);
+      const allocatedFemale = rows.reduce((sum, item) => sum + item.female, 0);
+      rows.at(-1).male += maleTotal - allocatedMale;
+      rows.at(-1).female += femaleTotal - allocatedFemale;
+      return rows;
+    }
+
+    function updateDonut(donutSelector, maleLabelSelector, femaleLabelSelector, male, female) {
+      const total = male + female;
+      const malePercent = total ? male / total * 100 : 0;
+      const femalePercent = 100 - malePercent;
+      document.querySelector(donutSelector).style.background =
+        `conic-gradient(var(--cyan) 0 ${femalePercent}%, var(--blue) ${femalePercent}% 100%)`;
+      document.querySelector(maleLabelSelector).textContent = `남자 (${malePercent.toFixed(1)}%)`;
+      document.querySelector(femaleLabelSelector).textContent = `여자 (${femalePercent.toFixed(1)}%)`;
+    }
+
+    function initializeAgeOptions() {
+      const startSelect = document.querySelector("#startAge");
+      const endSelect = document.querySelector("#endAge");
+      for (let age = 0; age <= 100; age += 1) {
+        const label = age === 100 ? "100세 이상" : `${age}세`;
+        startSelect.add(new Option(label, age));
+        endSelect.add(new Option(label, age));
+      }
+      startSelect.value = "0";
+      endSelect.value = "9";
+    }
+
+    function drawAgeChart() {
+      const svg = document.querySelector("#ageChart");
+      svg.replaceChildren();
+      const width = Math.max(svg.clientWidth, 420);
+      const height = svg.clientHeight || 360;
+      const margin = { top: 20, right: 10, bottom: 42, left: 42 };
+      const innerWidth = width - margin.left - margin.right;
+      const innerHeight = height - margin.top - margin.bottom;
+      const max = 10000000;
+      svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+
+      const defs = svgNode(svg, "defs");
+      const gradient = svgNode(defs, "linearGradient", { id: "rainbow", x1: "0%", y1: "0%", x2: "100%", y2: "0%" });
+      [
+        ["0%", "#3aa8f4"], ["25%", "#42d49b"], ["52%", "#f4d36b"],
+        ["72%", "#9b6bd8"], ["100%", "#de70d0"]
+      ].forEach(([offset, color]) => svgNode(gradient, "stop", { offset, "stop-color": color, "stop-opacity": ".82" }));
+
+      [2000000, 4000000, 6000000, 8000000].forEach((value) => {
+        const y = margin.top + innerHeight - value / max * innerHeight;
+        svgNode(svg, "line", { class: "grid-line", x1: margin.left, y1: y, x2: width - margin.right, y2: y });
+        svgNode(svg, "text", { class: "axis-text", x: margin.left - 8, y: y + 4, "text-anchor": "end" }, `${value / 1000000}M`);
+      });
+
+      const points = ageData.map((item, index) => {
+        const x = margin.left + index / (ageData.length - 1) * innerWidth;
+        const y = margin.top + innerHeight - item.value / max * innerHeight;
+        return { ...item, x, y };
+      });
+      const areaPath = `M ${points[0].x} ${margin.top + innerHeight} L ${points.map((p) => `${p.x} ${p.y}`).join(" L ")} L ${points.at(-1).x} ${margin.top + innerHeight} Z`;
+      const linePath = `M ${points.map((p) => `${p.x} ${p.y}`).join(" L ")}`;
+      const area = svgNode(svg, "path", { class: "chart-mark", d: areaPath, fill: "url(#rainbow)" });
+      const bandX = margin.left + selectedRange.start / 100 * innerWidth;
+      const bandEndX = margin.left + Math.min(100, selectedRange.end + 1) / 100 * innerWidth;
+      svgNode(svg, "rect", {
+        x: bandX,
+        y: margin.top,
+        width: Math.max(3, bandEndX - bandX),
+        height: innerHeight,
+        fill: "rgba(62, 59, 172, .12)",
+        stroke: "var(--purple)",
+        "stroke-width": "1"
+      });
+      svgNode(svg, "path", { d: linePath, fill: "none", stroke: "#52b5da", "stroke-width": "1.4" });
+      bindTooltip(area, "전체 인구", ageData.reduce((sum, item) => sum + item.value, 0));
+
+      points.forEach((point) => {
+        const selected = point.max >= selectedRange.start && point.min <= selectedRange.end;
+        const dot = svgNode(svg, "circle", {
+          class: "chart-mark",
+          cx: point.x,
+          cy: point.y,
+          r: selected ? 4.5 : 3,
+          fill: selected ? "var(--purple)" : "#3faade"
+        });
+        bindTooltip(dot, point.label.replace("\n", " "), point.value);
+        svgNode(svg, "text", { class: "value-text", x: point.x, y: Math.max(12, point.y - 9), "text-anchor": "middle" }, numberFormat.format(point.value));
+        const lines = point.label.split("\n");
+        lines.forEach((line, lineIndex) => {
+          svgNode(svg, "text", { class: "axis-text", x: point.x, y: margin.top + innerHeight + 18 + lineIndex * 12, "text-anchor": "middle" }, line);
+        });
+      });
+    }
+
+    function drawRegionalChart(rows) {
+      const svg = document.querySelector("#regionalChart");
+      svg.replaceChildren();
+      const width = Math.max(svg.clientWidth, 380);
+      const height = svg.clientHeight || 380;
+      const center = width / 2;
+      const centerGap = 82;
+      const sideWidth = (width - centerGap) / 2 - 34;
+      const max = Math.max(...rows.flatMap((item) => [item.male, item.female]));
+      const top = 12;
+      const rowHeight = (height - top - 8) / rows.length;
+      const barHeight = Math.max(8, rowHeight * .62);
+      svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+
+      rows.forEach((item, index) => {
+        const y = top + index * rowHeight;
+        const maleWidth = item.male / max * sideWidth;
+        const femaleWidth = item.female / max * sideWidth;
+        const maleX = center - centerGap / 2 - maleWidth;
+        const femaleX = center + centerGap / 2;
+
+        const maleBar = svgNode(svg, "rect", {
+          class: "chart-mark", x: maleX, y, width: maleWidth, height: barHeight, fill: "var(--blue)"
+        });
+        const femaleBar = svgNode(svg, "rect", {
+          class: "chart-mark", x: femaleX, y, width: femaleWidth, height: barHeight, fill: "var(--cyan)"
+        });
+        bindTooltip(maleBar, `${item.region} 남자`, item.male);
+        bindTooltip(femaleBar, `${item.region} 여자`, item.female);
+
+        svgNode(svg, "text", {
+          class: "region-text", x: center, y: y + barHeight - 1, "text-anchor": "middle"
+        }, item.region);
+        svgNode(svg, "text", {
+          class: "value-text", x: maleX - 4, y: y + barHeight - 1, "text-anchor": "end"
+        }, numberFormat.format(item.male));
+        svgNode(svg, "text", {
+          class: "value-text", x: femaleX + femaleWidth + 4, y: y + barHeight - 1, "text-anchor": "start"
+        }, numberFormat.format(item.female));
+      });
+    }
+
+    function render() {
+      const stats = calculateRangeStats(selectedRange.start, selectedRange.end);
+      const rows = distributeRegionalPopulation(stats.male, stats.female);
+      const rangeText = getRangeLabel(selectedRange.start, selectedRange.end);
+      document.querySelector("#totalPopulation").textContent = numberFormat.format(stats.total);
+      ["#youngMale", "#maleTotalSide"].forEach((selector) => {
+        document.querySelector(selector).textContent = numberFormat.format(stats.male);
+      });
+      ["#youngFemale", "#femaleTotalSide"].forEach((selector) => {
+        document.querySelector(selector).textContent = numberFormat.format(stats.female);
+      });
+      document.querySelector("#maleHeading").textContent = `${rangeText} 남자`;
+      document.querySelector("#femaleHeading").textContent = `${rangeText} 여자`;
+      document.querySelector("#leftRangeLabel").textContent = rangeText;
+      document.querySelector("#rightRangeLabel").textContent = rangeText;
+      updateDonut("#totalDonut", "#totalMaleRatio", "#totalFemaleRatio", stats.male, stats.female);
+      updateDonut("#rangeDonut", "#rangeMaleRatio", "#rangeFemaleRatio", stats.male, stats.female);
+      drawAgeChart();
+      drawRegionalChart(rows);
+    }
+
+    let resizeTimer;
+    window.addEventListener("resize", () => {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(render, 100);
+    });
+    initializeAgeOptions();
+
+    document.querySelector("#agePreset").addEventListener("change", (event) => {
+      if (event.target.value === "custom") return;
+      const [start, end] = event.target.value.split("-").map(Number);
+      document.querySelector("#startAge").value = start;
+      document.querySelector("#endAge").value = end;
+      selectedRange = { start, end };
+      render();
+    });
+
+    ["#startAge", "#endAge"].forEach((selector) => {
+      document.querySelector(selector).addEventListener("change", () => {
+        document.querySelector("#agePreset").value = "custom";
+      });
+    });
+
+    document.querySelector("#ageFilter").addEventListener("submit", (event) => {
+      event.preventDefault();
+      let start = Number(document.querySelector("#startAge").value);
+      let end = Number(document.querySelector("#endAge").value);
+      if (start > end) {
+        [start, end] = [end, start];
+        document.querySelector("#startAge").value = start;
+        document.querySelector("#endAge").value = end;
+      }
+      selectedRange = { start, end };
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
